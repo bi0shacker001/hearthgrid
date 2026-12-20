@@ -7,6 +7,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.StructureManager;
@@ -21,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -48,10 +52,10 @@ public final class NeighborhoodGenerator extends FlatLevelSource {
                 var c = Layout.cell(x, z);
                 if (Layout.pavement(x, z)) put(chunk, p, x, SURFACE, z, Blocks.POLISHED_ANDESITE);
                 if (c.fixtureWall()) {
-                    var glass = Hearthgrid.GLASS.get().defaultBlockState();
+                    var barrier = Blocks.BARRIER.defaultBlockState();
                     for (int y = chunk.getMinBuildHeight() + 1; y < chunk.getMaxBuildHeight(); y++) {
                         if (!c.door() || (y != SURFACE + 1 && y != SURFACE + 2)) {
-                            chunk.setBlockState(p.set(x, y, z), glass, false);
+                            chunk.setBlockState(p.set(x, y, z), barrier, false);
                         }
                     }
                     if (c.door()) {
@@ -72,7 +76,70 @@ public final class NeighborhoodGenerator extends FlatLevelSource {
                 }
             }
         }
+        if (chunk instanceof ProtoChunk proto) addWallVisuals(proto);
         return chunk;
+    }
+
+    // At most one stock display per contiguous wall segment in a chunk. Barriers are the actual wall.
+    // Split runs at doors so the display never covers a doorway. Do not load or write neighboring chunks.
+    private static void addWallVisuals(ProtoChunk chunk) {
+        var pos = chunk.getPos();
+        for (boolean alongZ : new boolean[]{true, false}) {
+            int minFixed = alongZ ? pos.getMinBlockX() : pos.getMinBlockZ();
+            int minVarying = alongZ ? pos.getMinBlockZ() : pos.getMinBlockX();
+            for (int fixed = minFixed; fixed < minFixed + 16; fixed++) {
+                for (int start = minVarying; start < minVarying + 16;) {
+                    int kind = wallKind(fixed, start, alongZ);
+                    if (kind == 0) { start++; continue; }
+                    int end = start + 1;
+                    while (end < minVarying + 16 && wallKind(fixed, end, alongZ) == kind) end++;
+                    int length = end - start;
+                    int x = alongZ ? fixed : start;
+                    int z = alongZ ? start : fixed;
+                    addWallVisual(chunk, x, z, alongZ ? 1 : length, alongZ ? length : 1, kind == 2);
+                    start = end;
+                }
+            }
+        }
+    }
+
+    private static int wallKind(int fixed, int varying, boolean alongZ) {
+        var cell = Layout.cell(alongZ ? fixed : varying, alongZ ? varying : fixed);
+        if (!cell.fixtureWall()) return 0;
+        boolean vertical = cell.courtWall() || cell.inPlots() && cell.sideWall();
+        if (vertical != alongZ) return 0;
+        return cell.door() ? 2 : 1;
+    }
+
+    private static void addWallVisual(ProtoChunk chunk, int x, int z, int sx, int sz, boolean overDoor) {
+        int opening = overDoor ? 2 : 0;
+        var data = new CompoundTag();
+        data.putString("id", "minecraft:block_display");
+        var position = new ListTag();
+        for (double value : new double[]{x, SURFACE + 1 + opening, z}) position.add(DoubleTag.valueOf(value));
+        data.put("Pos", position);
+        var glass = new CompoundTag();
+        glass.putString("Name", "minecraft:light_blue_stained_glass");
+        data.put("block_state", glass);
+        var transform = new CompoundTag();
+        transform.put("translation", floats(0, 0, 0));
+        transform.put("left_rotation", floats(0, 0, 0, 1));
+        transform.put("scale", floats(sx, 32 - opening, sz));
+        transform.put("right_rotation", floats(0, 0, 0, 1));
+        data.put("transformation", transform);
+        data.putFloat("width", 48);
+        data.putFloat("height", 48);
+        data.putFloat("view_range", 1);
+        var tags = new ListTag();
+        tags.add(net.minecraft.nbt.StringTag.valueOf("hearthgrid_wall"));
+        data.put("Tags", tags);
+        chunk.addEntity(data);
+    }
+
+    private static ListTag floats(float... values) {
+        var result = new ListTag();
+        for (float value : values) result.add(FloatTag.valueOf(value));
+        return result;
     }
 
     private static void plot(ChunkAccess chunk, BlockPos.MutableBlockPos p, int x, int z, Layout.Cell c) {
