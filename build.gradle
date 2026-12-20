@@ -1,0 +1,18 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+group = 'com.oniimediaworks'
+version = '0.1.0-alpha.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = '21.1.268'
+    runs { server { server(); programArgument('--nogui') } }
+    mods { hearthgrid { sourceSet sourceSets.main } }
+}
+tasks.register('layoutTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.oniimediaworks.hearthgrid.LayoutTest'
+}
+tasks.named('check') { dependsOn 'layoutTest' }
