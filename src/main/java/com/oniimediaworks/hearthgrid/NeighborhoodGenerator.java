@@ -10,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.StructureManager;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
-import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -187,15 +188,21 @@ public final class NeighborhoodGenerator extends FlatLevelSource {
         var block = Blocks.SPRUCE_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, c.south() ? 0 : 8);
         var pos = p.set(x, SURFACE + 1, z).immutable();
         chunk.setBlockState(pos, block, false);
-        var sign = new SignBlockEntity(pos, block);
         var address = c.address();
-        var text = sign.getFrontText().setMessage(0, Component.literal("Hearthgrid"))
+        var text = new SignText().setMessage(0, Component.literal("Hearthgrid"))
             .setMessage(1, Component.literal("X: " + address.x()))
             .setMessage(2, Component.literal("Y: " + address.y()))
             .setMessage(3, Component.literal("Plot " + address.plot()));
-        sign.setText(text, true);
-        sign.setWaxed(true);
-        chunk.setBlockEntity(sign);
+        // A ProtoChunk block entity has not joined a level yet. Calling the live sign
+        // setters here tries to broadcast block updates from a worldgen worker.
+        var tag = new CompoundTag();
+        tag.putString("id", "minecraft:sign");
+        tag.putInt("x", pos.getX());
+        tag.putInt("y", pos.getY());
+        tag.putInt("z", pos.getZ());
+        tag.put("front_text", SignText.DIRECT_CODEC.encodeStart(NbtOps.INSTANCE, text).getOrThrow());
+        tag.putBoolean("is_waxed", true);
+        chunk.setBlockEntityNbt(tag);
     }
 
     private static void door(ChunkAccess chunk, BlockPos.MutableBlockPos p, int x, int y, int z, Direction facing) {
