@@ -1,4 +1,5 @@
 package com.oniimediaworks.hearthgrid.mixin;
+import com.oniimediaworks.hearthgrid.KeepInventoryScope;
 import net.minecraft.world.level.GameRules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;

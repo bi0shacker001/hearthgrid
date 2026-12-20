@@ -1,4 +1,5 @@
 package com.oniimediaworks.hearthgrid.mixin;
+import com.oniimediaworks.hearthgrid.KeepInventoryScope;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.oniimediaworks.hearthgrid.HearthgridRuntime;
