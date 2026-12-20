@@ -6,6 +6,8 @@ modId="hearthgrid"
 version="0.1.0-alpha.1"
 displayName="Hearthgrid Generator"
 description="Deterministic flat neighborhoods for The Worlds We Fled."
+[[mixins]]
+config="hearthgrid.mixins.json"
 [[dependencies.hearthgrid]]
 modId="neoforge"
 type="required"

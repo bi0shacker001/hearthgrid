@@ -1,26 +1,26 @@
-# Hearthgrid: custom chunk generator
-Minecraft 1.21.1 / NeoForge 21.1.268 / Java 21. No additional mod dependencies. Install only on a disposable NeoForge server after designated CI qualification. The server-only candidate registers no custom blocks, items, entities or packets. Clients need whatever mods the server’s templates and gameplay actually use, but should not need Hearthgrid; verify with a real joining client before release. This is not an upgrade of the two-plot preview and does not alter Overworld spawn.
+# Hearthgrid
 
-The separate dimension is `hearthgrid:home`. Chunk (0,0) is a four-way intersection. Road centers repeat every 400×288 blocks (25×18 chunks); there are eight pavement blocks across each road. Each city block has six 130×130 outer / 128×128 inner plots, shared side walls, mirrored houses, front and rear doors, and an 18-block grass courtyard walled at its ends. Doors face the roads or enclosed courtyard. The bundled test house uses a ProjectE table when present or a vanilla pedestal without it. The admin template model is specified in [TEMPLATES.md](TEMPLATES.md) and is not yet wired into generation. Portal frames sit near the rear of each plot, paired across the courtyard. These are clearly separated from production travel logic; they are not active portals in this generator candidate.
+Self-contained server-side NeoForge 21.1.268 module for Minecraft 1.21.1 / Java 21. No extra dependency on ProjectE. The server’s template may use blocks from mods both sides already have. Run the exact CI-built JAR on a **fresh test world** first; old prototype worlds are not migrated automatically.
 
-Addresses are `x,y,letter`: x increases east, y increases south (Minecraft Z, **not** elevation). North row is a/b/c west to east, south is d/e/f west to east. Examples: `0,0,a`, `-1,0,f`. Signs are deterministic, waxed, and physically generated at the front gates. Geometry comes from the coordinates alone, so chunks can be generated out of order, and reloading existing chunks does not overwrite builds.
+## Set up a neighborhood
 
-This module generates the terrain and fixtures; it does **not** grant claims, secure doors, enable portal travel, assign UUIDs to houses, expose relocation commands, or implement KeepInventory/self-rescue. The [relocation library](RELOCATION.md) tests consent and request validation only; it makes no world changes. Do not deploy it for public play until those systems have been integrated and tested. The vanilla spruce doors in this candidate are geometric placeholders. Vanilla barrier blocks provide the full-height collision. Vanilla glass block displays provide visuals for the first 32 blocks above the surface, segmented by chunk and door opening. No resource pack is required. Test render and collision in an unmodified modpack client. Older worlds with the initial revision’s custom glass block are not migrated: qualify this version in a fresh world.
+1. In a staging area, build a north-facing starter plot or house. Select the two corners around its surface and build. The minimum selected Y maps to the home-world surface at Y36. Leave the first five and last ten blocks of plot depth for Hearthgrid’s protected entrances and portal.
+2. Run `/hearthgrid template capture <from> <to> <front-depth>` as an operator. An ordinary house can start at inward depth 30. Capture validates and publishes one version for future new homes; it never changes an occupied plot.
+3. In the Overworld, run `/hearthgrid city <entry> <arrival>` with the two three-coordinate positions. Entry is the air block a player steps into; arrival is a separate, clear standing spot. This does not set world spawn: normal first join remains in the starter city.
+4. Players step onto the city entry or run `/hearthgrid home` next to it. The first visit stamps one template and assigns a permanent address. Admins can use `/hearthgrid seed x,y,a` to pre-seed a vacant address without assigning ownership.
+5. At home the rear frame returns to the city. `/hearthgrid permit <player>` grants interaction but not build rights. `/hearthgrid unpermit <player>` revokes access. All six local owners can build in their walled courtyard. Roads and fixed plot fixtures are kept separate.
+
+Addresses are `x,y,a–f`; y is geographic Minecraft Z, not elevation. The north row is a/b/c, the south row d/e/f, both west to east. Roads are 8 wide, from a four-way intersection in chunk (0,0), recurring every 25×18 chunks. Plots are 130×130 outside, 128×128 inside. Each street-facing gap is one block, with two blocks at the short ends. The central courtyard is 18 blocks deep. Vanilla barriers provide physical full-height walls, with vanilla glass displays along the lower 32 visible blocks.
+
+## Move and swap
+
+- `/hearthgrid move x,y,a` requests a currently vacant, legal plot. Confirm the exact request with `/hearthgrid accept <request-id>`.
+- `/hearthgrid swap <player>` sends an offer to that owner, who must accept it. Either side can cancel with `/hearthgrid cancel <request-id>`.
+- Private builds and supported contents travel with owners. Shared courtyards, streets, address signs, and portal landing zones stay fixed. The source of a move becomes a vacant plot again. Unsupported live entities, mod-specific block data, and other unknown payloads are refused rather than discarded. See [relocation details](RELOCATION.md).
+- The dimension pauses normal gameplay ticks while a transfer is fenced, but chunk loading and the rest of the server continue. The source and target remain protected until the journal verifies or restores the changes; do not manually delete a journal to unstick a transfer.
+
+In Hearthgrid only, death uses KeepInventory and returns an assigned player to their home. Bare `/kill` is self-only for non-operators in this dimension; the normal target form still requires operator permission. `/hearthgrid rescue` can return to a clear landing pad without dying. NeoForge event protection is intended for ordinary gameplay; automated interactions from unrelated mods and third-party grave/accessory hooks need separate compatibility checks.
 
 ## Qualification
-Run the manual designated CI workflow for the exact revision, then smoke-test the artifact in a fresh isolated server/save; test both without and with ProjectE. No old chunks should be reused. Use server console:
-```
-execute in hearthgrid:home run forceload add 8 8
-execute in hearthgrid:home if block 8 36 8 minecraft:polished_andesite
-execute in hearthgrid:home run forceload add 78 51
-execute in hearthgrid:home if block 78 38 51 minecraft:chiseled_stone_bricks
-# With ProjectE installed, the same position is projecte:transmutation_table.
-execute in hearthgrid:home run forceload add 78 136
-execute in hearthgrid:home if block 78 36 136 minecraft:lapis_block
-execute in hearthgrid:home run forceload add 78 167
-execute in hearthgrid:home if block 78 36 167 minecraft:lapis_block
-execute in hearthgrid:home run forceload add -322 12
-execute in hearthgrid:home run data get block -320 37 12 front_text
-execute in hearthgrid:home run forceload remove all
-```
-Check generation and addresses on both sides of the origin, join using a modpack client without the Hearthgrid JAR, look at the glass and paired doors, then restart and verify a changed test block persists. For multiplayer release also validate two stable claims after restart, visitors and courtyard residents with non-op accounts, portal travel to the actual city, and dimension-local self-rescue with no item duplication.
+
+Run the manual GitHub Actions workflow on the exact develop SHA. The build runs layout, template geometry and relocation consent tests. Smoke-test the resulting JAR in disposable NeoForge with no other mods, and separately join from a normal client without Hearthgrid. Install only after real two-player checks: claim and restart, guest/build boundaries, courtyard edits, city travel, a move with a chest, mutually approved swap, and home death preserving items and XP without changing Overworld behavior. See [templates](TEMPLATES.md) and [transfer limitations](RELOCATION.md).

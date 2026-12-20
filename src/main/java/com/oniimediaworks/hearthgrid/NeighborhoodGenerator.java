@@ -5,16 +5,13 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.StructureManager;
-import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -22,7 +19,6 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -36,7 +32,6 @@ public final class NeighborhoodGenerator extends FlatLevelSource {
         instance.group(FlatLevelGeneratorSettings.CODEC.fieldOf("settings").forGetter(NeighborhoodGenerator::settings))
             .apply(instance, NeighborhoodGenerator::new));
     private static final int SURFACE = 36;
-    private static final ResourceLocation TABLE = ResourceLocation.fromNamespaceAndPath("projecte", "transmutation_table");
     public NeighborhoodGenerator(FlatLevelGeneratorSettings settings) { super(settings); }
 
     @Override protected MapCodec<? extends net.minecraft.world.level.chunk.ChunkGenerator> codec() { return CODEC; }
@@ -145,42 +140,13 @@ public final class NeighborhoodGenerator extends FlatLevelSource {
 
     private static void plot(ChunkAccess chunk, BlockPos.MutableBlockPos p, int x, int z, Layout.Cell c) {
         int dx = c.dx(), depth = c.inward();
-        if (Math.abs(dx) <= 1 && (depth <= 29 || depth >= 119)) put(chunk, p, x, SURFACE, z, Blocks.STONE_BRICKS);
+        if (Math.abs(dx) <= 1 && (depth <= 5 || depth >= 119)) put(chunk, p, x, SURFACE, z, Blocks.STONE_BRICKS);
         if (depth == 123 && Math.abs(dx) <= 2) {
             put(chunk, p, x, SURFACE, z, Math.abs(dx) <= 1 ? Blocks.LAPIS_BLOCK : Blocks.POLISHED_DEEPSLATE);
             for (int y = 1; y <= 4; y++) if (Math.abs(dx) == 2 || y == 4) {
                 put(chunk, p, x, SURFACE + y, z, y == 4 && Math.abs(dx) == 2 ?
                     Blocks.SEA_LANTERN : Blocks.POLISHED_DEEPSLATE);
             }
-        }
-        if (depth < 30 || depth > 40 || Math.abs(dx) > 6) return;
-        put(chunk, p, x, SURFACE, z, Blocks.STONE_BRICKS);
-        put(chunk, p, x, SURFACE + 1, z, Blocks.SPRUCE_PLANKS);
-        for (int y = 2; y <= 5; y++) {
-            boolean face = depth == 30 || depth == 40;
-            boolean side = Math.abs(dx) == 6;
-            if (!face && !side) continue;
-            if (depth == 30 && dx == 0 && y <= 3) continue;
-            boolean window = y == 3 && (face && Math.abs(dx) >= 2 && Math.abs(dx) <= 4 || side && depth >= 34 && depth <= 36);
-            put(chunk, p, x, SURFACE + y, z, window ? Blocks.GLASS : face && side ? Blocks.STRIPPED_SPRUCE_LOG : Blocks.BIRCH_PLANKS);
-        }
-        int rise = Math.min(3, 6 - Math.abs(dx));
-        put(chunk, p, x, SURFACE + 5 + rise, z, Blocks.DARK_OAK_PLANKS);
-        if ((depth == 30 || depth == 40) && rise >= 2) {
-            for (int y = 6; y < 5 + rise; y++) put(chunk, p, x, SURFACE + y, z, Blocks.SPRUCE_PLANKS);
-        }
-        if (depth == 30 && dx == 0) door(chunk, p, x, SURFACE + 2, z, c.south() ? Direction.SOUTH : Direction.NORTH);
-        if (depth == 38 && dx == 0) {
-            Block table = BuiltInRegistries.BLOCK.get(TABLE);
-            put(chunk, p, x, SURFACE + 2, z, table == Blocks.AIR ? Blocks.CHISELED_STONE_BRICKS : table);
-        }
-        if (depth == 39 && dx == -3) put(chunk, p, x, SURFACE + 2, z, Blocks.BARREL);
-        if (depth == 39 && dx == 3) put(chunk, p, x, SURFACE + 2, z, Blocks.CRAFTING_TABLE);
-        if (dx == 4 && (depth == 36 || depth == 37)) {
-            var bed = Blocks.RED_BED.defaultBlockState()
-                .setValue(BedBlock.FACING, c.south() ? Direction.NORTH : Direction.SOUTH)
-                .setValue(BedBlock.PART, depth == 36 ? BedPart.FOOT : BedPart.HEAD);
-            putState(chunk, p, x, SURFACE + 2, z, bed);
         }
     }
 

@@ -22,3 +22,9 @@ tasks.register('relocationRequestTest', JavaExec) {
     mainClass = 'com.oniimediaworks.hearthgrid.RelocationRequestsTest'
 }
 tasks.named('check') { dependsOn 'relocationRequestTest' }
+tasks.register('templateGeometryTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.oniimediaworks.hearthgrid.TemplateGeometryTest'
+}
+tasks.named('check') { dependsOn 'templateGeometryTest' }

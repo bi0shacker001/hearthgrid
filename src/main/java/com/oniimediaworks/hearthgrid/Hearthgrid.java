@@ -15,5 +15,5 @@ public final class Hearthgrid {
     static {
         GENERATORS.register("neighborhood", () -> NeighborhoodGenerator.CODEC);
     }
-    public Hearthgrid(IEventBus bus) { GENERATORS.register(bus); }
+    public Hearthgrid(IEventBus bus) { GENERATORS.register(bus); HearthgridRuntime.register(); }
 }
