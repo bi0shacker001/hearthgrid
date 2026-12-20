@@ -171,8 +171,7 @@ public final class NeighborhoodGenerator extends FlatLevelSource {
         if (depth == 30 && dx == 0) door(chunk, p, x, SURFACE + 2, z, c.south() ? Direction.SOUTH : Direction.NORTH);
         if (depth == 38 && dx == 0) {
             Block table = BuiltInRegistries.BLOCK.get(TABLE);
-            if (table == Blocks.AIR) throw new IllegalStateException("Missing required block " + TABLE);
-            put(chunk, p, x, SURFACE + 2, z, table);
+            put(chunk, p, x, SURFACE + 2, z, table == Blocks.AIR ? Blocks.CHISELED_STONE_BRICKS : table);
         }
         if (depth == 39 && dx == -3) put(chunk, p, x, SURFACE + 2, z, Blocks.BARREL);
         if (depth == 39 && dx == 3) put(chunk, p, x, SURFACE + 2, z, Blocks.CRAFTING_TABLE);
